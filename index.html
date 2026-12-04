@@ -6,11 +6,11 @@
 <title>Probing Pretrained Image Generators for Universal Vision Tasks</title>
 <meta name="description" content="Generalist vision models already hide inside pretrained image generators. Language barely reaches them; a simple probe draws them out, with no weight changed.">
 <link rel="icon" href="data:,">
-<link rel="preload" href="a-a9fe9ddb4a/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="a-a9fe9ddb4a/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="a-a9fe9ddb4a/css/site.css">
+<link rel="preload" href="a-4b6d14995d/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="a-4b6d14995d/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="a-4b6d14995d/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
-<script src="a-a9fe9ddb4a/js/app.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="a-4b6d14995d/js/app.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
 <nav class="nav" aria-label="Sections">
@@ -38,7 +38,7 @@
     <div class="btns">
       <a class="btn solid" href="https://arxiv.org/pdf/2612.04585" target="_blank" rel="noopener">Paper</a>
       <a class="btn" href="assets/pdf/supplementary.pdf" download="supplementary.pdf" title="PDF, 12.9 MB">Supplementary <small>13 MB</small></a>
-      <a class="btn" href="https://tiangexiang.github.io/vgi_code/" target="_blank" rel="noopener">Code</a>
+      <a class="btn" href="https://github.com/tiangexiang/vgi_code" target="_blank" rel="noopener">Code</a>
       <a class="btn" href="https://huggingface.co/datasets/stanford-vision-lab/GeneralistVisionBench" target="_blank" rel="noopener">Benchmark</a>
       <button class="btn" type="button" data-film="film"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Videos</button>
       <a class="btn" href="#cite">BibTeX</a>
@@ -63,11 +63,11 @@
         <div class="demos" id="teaserDemos"></div>
         <div class="lab" style="left:0;width:19%;top:88%">Visual demonstrations</div>
         <div class="say"><div class="say-h"><small>Language instruction</small><b>Instance segmentation</b></div><p class="say-t"></p></div>
-        <div class="pic query"><img src="a-a9fe9ddb4a/img/teaser/query.webp" alt=""></div>
+        <div class="pic query"><img src="a-4b6d14995d/img/teaser/query.webp" alt=""></div>
         <div class="lab" style="left:25%;width:19%;top:73.5%">Query</div>
-        <div class="pic res native"><img src="a-a9fe9ddb4a/img/teaser/native.webp" alt=""></div>
+        <div class="pic res native"><img src="a-4b6d14995d/img/teaser/native.webp" alt=""></div>
         <div class="verdict v1"><i>✕</i><span>Instruction</span></div>
-        <div class="pic res ours"><img src="a-a9fe9ddb4a/img/teaser/ours.webp" alt=""></div>
+        <div class="pic res ours"><img src="a-4b6d14995d/img/teaser/ours.webp" alt=""></div>
         <div class="verdict v2 good"><i>✓</i><span>Probed</span></div>
         <div class="lab space-lab" style="left:42%;width:34%;top:96%">Frozen generator’s output space</div>
       </div>
@@ -243,7 +243,7 @@
           </div>
           <div>
             <h4 class="mini">Mazes solved: 45/64 → 0/64</h4>
-            <div class="wide-img"><img src="a-a9fe9ddb4a/img/figs/maze_shuffle.webp" alt="Maze outputs with intact weights solve the route; with shuffled weights they are noise" loading="lazy"></div>
+            <div class="wide-img"><img data-src="a-4b6d14995d/img/figs/maze_shuffle.webp" width="900" height="480" alt="Maze outputs with intact weights solve the route; with shuffled weights they are noise"></div>
             <h4 class="mini" style="margin-top:24px">NYUv2 depth error, lower is better</h4>
             <div id="depthShuffle"></div>
           </div>
@@ -303,9 +303,9 @@
           <div class="split">
             <div>
               <div class="pics">
-                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/query.webp" alt="Query maze"></div><figcaption><b>Query</b></figcaption></figure>
-                <figure><div class="sq"><img id="mazeOut" loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/p0.webp" alt="Output route"></div><figcaption id="mazeCap"></figcaption></figure>
-                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/gt.webp" alt="Solution"></div><figcaption><b>Solution</b></figcaption></figure>
+                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-4b6d14995d/img/maze/query.webp" alt="Query maze"></div><figcaption><b>Query</b></figcaption></figure>
+                <figure><div class="sq"><img id="mazeOut" loading="lazy" decoding="async" src="a-4b6d14995d/img/maze/p0.webp" alt="Output route"></div><figcaption id="mazeCap"></figcaption></figure>
+                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-4b6d14995d/img/maze/gt.webp" alt="Solution"></div><figcaption><b>Solution</b></figcaption></figure>
               </div>
               <div class="slider" data-sweep="maze"><button type="button" class="play" aria-label="Play"></button><span class="steps-lab">Visual demonstrations</span><div class="steps" role="group" aria-label="Number of demonstrations"></div></div>
             </div>
@@ -333,9 +333,9 @@
         <p class="take">Depth on the chairs, normals on the lamps, the rest untouched.</p>
         <div class="narrow">
           <div class="pics">
-            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/query.webp" alt="Query room photo"></div><figcaption><b>Query</b></figcaption></figure>
-            <figure><div class="sq"><img id="compOut" loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/p0.webp" alt="Output"></div><figcaption id="compCap"></figcaption></figure>
-            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/gt.webp" alt="Ground truth"></div><figcaption><b>Ground truth</b></figcaption></figure>
+            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-4b6d14995d/img/comp/query.webp" alt="Query room photo"></div><figcaption><b>Query</b></figcaption></figure>
+            <figure><div class="sq"><img id="compOut" loading="lazy" decoding="async" src="a-4b6d14995d/img/comp/p0.webp" alt="Output"></div><figcaption id="compCap"></figcaption></figure>
+            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-4b6d14995d/img/comp/gt.webp" alt="Ground truth"></div><figcaption><b>Ground truth</b></figcaption></figure>
           </div>
           <div class="slider" data-sweep="comp"><button type="button" class="play" aria-label="Play"></button><span class="steps-lab">Visual demonstrations</span><div class="steps" role="group" aria-label="Number of demonstrations"></div></div>
         </div>
