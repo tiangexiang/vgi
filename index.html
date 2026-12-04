@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Probing Pretrained Image Generators for Universal Vision Tasks</title>
+<meta name="description" content="Generalist vision models already hide inside pretrained image generators. Language barely reaches them; a simple probe draws them out, with no weight changed.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="a-a9fe9ddb4a/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="a-a9fe9ddb4a/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="a-a9fe9ddb4a/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="a-a9fe9ddb4a/js/app.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+  <a class="nav-title" href="#top">Test-time probing<span> makes pretrained generators generalists</span></a>
+  <div class="nav-links">
+    <a href="#probe">Methods</a>
+    <a href="#results">Results</a>
+    <a href="#why">Proof</a>
+    <a href="#beyond">More evals</a>
+    <a href="#inside">Analysis</a>
+  </div>
+  <button class="pill" data-film="film" type="button">Videos</button>
+  <a class="pill solid" href="https://arxiv.org/pdf/2612.04585" target="_blank" rel="noopener">Paper</a>
+  <i class="progress" aria-hidden="true"></i>
+</nav>
+<main id="main">
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>Probing Pretrained Image Generators for Universal Vision Tasks</h1>
+    <div class="authors">
+      <span><a href="https://ai.stanford.edu/~xtiange/" target="_blank" rel="noopener">Tiange Xiang</a><sup>1,2,*</sup></span><span><a href="https://kristinelu921.github.io/" target="_blank" rel="noopener">Kristine Lu</a><sup>2</sup></span><span><a href="https://stanford.edu/~eadeli/" target="_blank" rel="noopener">Ehsan Adeli</a><sup>1</sup></span><span><a href="https://profiles.stanford.edu/fei-fei-li" target="_blank" rel="noopener">Li Fei-Fei</a><sup>1</sup></span>
+    </div>
+    <p class="affil"><sup>1</sup>Stanford &nbsp; <sup>2</sup>MIT</p>
+    <p class="affil fnote"><sup>*</sup>Part of work done when visiting <a href="https://people.csail.mit.edu/kaiming/" target="_blank" rel="noopener">Kaiming He</a> at MIT</p>
+    <div class="btns">
+      <a class="btn solid" href="https://arxiv.org/pdf/2612.04585" target="_blank" rel="noopener">Paper</a>
+      <a class="btn" href="assets/pdf/supplementary.pdf" download="supplementary.pdf" title="PDF, 12.9 MB">Supplementary <small>13 MB</small></a>
+      <a class="btn" href="https://tiangexiang.github.io/vgi_code/" target="_blank" rel="noopener">Code</a>
+      <a class="btn" href="https://huggingface.co/datasets/stanford-vision-lab/GeneralistVisionBench" target="_blank" rel="noopener">Benchmark</a>
+      <button class="btn" type="button" data-film="film"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Videos</button>
+      <a class="btn" href="#cite">BibTeX</a>
+    </div>
+  </div>
+  <div class="wrap-mid">
+    <div class="card hero-card">
+      <h2 class="take">Pretrained image generators are secretly generalist vision models.<br>But natural language can’t reach&nbsp;it.</h2>
+      <div class="ctrls center">
+        <div class="seg" id="teaserSeg" role="group" aria-label="How the task is specified">
+          <button type="button" data-v="1" aria-pressed="true">With language instructions</button>
+          <button type="button" data-v="2" aria-pressed="false">With visual demonstrations</button>
+        </div>
+        <button type="button" class="play hero-play" id="heroPlay" aria-label="Pause the slideshow"></button>
+      </div>
+      <div class="stage s1" id="stage" role="img" aria-label="With an instruction the frozen generator lands on a wrong output; probed with visual demonstrations it reaches the right one">
+        <div class="space"></div>
+        <svg class="wires" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true">
+          <path id="wireWords" d="M528 310 C 660 305, 650 150, 760 120 S 860 105, 900 105" fill="none" stroke="#8e8e93" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/>
+          <path id="wireShow" d="M528 320 C 680 322, 640 460, 760 485 S 860 487, 900 487" fill="none" stroke="#0071e3" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div class="demos" id="teaserDemos"></div>
+        <div class="lab" style="left:0;width:19%;top:88%">Visual demonstrations</div>
+        <div class="say"><div class="say-h"><small>Language instruction</small><b>Instance segmentation</b></div><p class="say-t"></p></div>
+        <div class="pic query"><img src="a-a9fe9ddb4a/img/teaser/query.webp" alt=""></div>
+        <div class="lab" style="left:25%;width:19%;top:73.5%">Query</div>
+        <div class="pic res native"><img src="a-a9fe9ddb4a/img/teaser/native.webp" alt=""></div>
+        <div class="verdict v1"><i>✕</i><span>Instruction</span></div>
+        <div class="pic res ours"><img src="a-a9fe9ddb4a/img/teaser/ours.webp" alt=""></div>
+        <div class="verdict v2 good"><i>✓</i><span>Probed</span></div>
+        <div class="lab space-lab" style="left:42%;width:34%;top:96%">Frozen generator’s output space</div>
+      </div>
+      <ul class="strip">
+        <li><b>0</b>pretrained weights changed</li>
+        <li><b><small>20 →</small> <span data-count="55">55</span>%</b>simple probe unlocks true capabilities</li>
+        <li><b>&lt;0.005%</b>of learnable parameters</li>
+      </ul>
+    </div>
+  </div>
+</header>
+<section class="sec band" id="probe">
+  <div class="wrap-mid">
+    <h2 class="hx center rv">Simple test-time probing makes pretrained generators generalists</h2>
+    <div class="card white" style="margin-top:28px">
+        <div class="method">
+          <div class="m-scroll" id="methodBox"></div>
+          <p class="cap center swipe">Swipe to see the whole flow.</p>
+          <div class="m-bar"><span class="m-count" id="mCount">weights fixed and probe updating only</span><span class="m-prog" aria-hidden="true"><i id="mProg"></i></span><span class="m-sec" id="mSec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><line id="mHour" x1="12" y1="12" x2="12" y2="7.6"/><line id="mMin" x1="12" y1="12" x2="12" y2="4.6"/></svg>in a few seconds…</span></div>
+        </div>
+        <div class="eq" aria-label="block b modulation a sub b becomes a sub b plus sigma sub b times M sub b">
+          <span>a<sub>b</sub></span><span>→</span><span>a<sub>b</sub> + σ<sub>b</sub> ⊙ <span class="fit">M<sub>b</sub></span></span>
+        </div>
+        <details class="more"><summary>Setup</summary><p>Only M<sub>b</sub> is fitted; σ<sub>b</sub> is a fixed per-channel scale from the demonstrations. 400 updates with the generator’s own training loss, starting from identity; about 11 s on one accelerator for FLUX.2 4B. One fit serves every query of the task, and no demonstrations are needed at inference.</p></details>
+    </div>
+  </div>
+</section>
+<section class="sec" id="results">
+  <div class="wrap-mid">
+    <h2 class="hx long center rv">The same simple probe is universally effective.</h2>
+    <p class="lede center rv">Six generators, diffusion and autoregressive. 0% copies the input, 100% is ground truth.</p>
+    <div class="card tabbed" data-tabs>
+      <div class="tabbar" role="tablist">
+        <button type="button" role="tab" aria-selected="true">By visual demonstrations</button>
+        <button type="button" role="tab" aria-selected="false">Against others</button>
+        <button type="button" role="tab" aria-selected="false">By task</button>
+        <button type="button" role="tab" aria-selected="false">Reliability</button>
+      </div>
+      <div class="panel" role="tabpanel">
+        <p class="take">Mean of six generators: 20% → 55%. On 17,511 test queries: 23% → 57%.</p>
+        <div class="ctrls center">
+          <div class="seg" data-for="main" data-key="split" role="group" aria-label="Split">
+            <button type="button" data-v="validation" aria-pressed="true">Validation</button>
+            <button type="button" data-v="test" aria-pressed="false">Test</button>
+          </div>
+          <label class="check"><input type="checkbox" data-for="main" data-key="context"> Visual demonstrations in the prompt instead</label>
+        </div>
+        <div class="legend center" data-legend="main"></div>
+        <div class="cx" data-chart="main" data-split="validation" style="height:390px" tabindex="0" aria-label="Mean normalized score against number of demonstrations, one line per generator. Use left and right arrow keys to step."></div>
+        <details class="more"><summary>Setup</summary><p>0 visual demonstrations is instruction-only editing; otherwise a probe is fitted to that many visual demonstrations. The dashed line is the best baseline at its best number of visual demonstrations. “Visual demonstrations in the prompt” passes them as extra input images instead of fitting.</p></details>
+      </div>
+      <div class="panel" role="tabpanel" hidden>
+        <p class="take">With 16 visual demonstrations, four probed generators lead every baseline by over 20 points.</p>
+        <div class="ctrls center">
+          <div class="seg" data-for="board" data-key="split" role="group" aria-label="Split">
+            <button type="button" data-v="validation" aria-pressed="true">Validation</button>
+            <button type="button" data-v="test" aria-pressed="false">Test</button>
+          </div>
+          <div class="seg" data-for="board" data-key="p" role="group" aria-label="Number of visual demonstrations">
+            <button type="button" data-v="best" aria-pressed="true">Best</button>
+            <button type="button" data-v="1" aria-pressed="false">1</button>
+            <button type="button" data-v="2" aria-pressed="false">2</button>
+            <button type="button" data-v="4" aria-pressed="false">4</button>
+            <button type="button" data-v="8" aria-pressed="false">8</button>
+            <button type="button" data-v="16" aria-pressed="false">16</button>
+          </div>
+        </div>
+        <div class="board-scroll"><div id="board"></div></div>
+        <p class="cap center" id="boardCap"></p>
+      </div>
+      <div class="panel" role="tabpanel" hidden>
+        <div class="ctrls center">
+          <div class="seg" data-for="heat" data-key="split" role="group" aria-label="Split">
+            <button type="button" data-v="validation" aria-pressed="true">Validation</button>
+            <button type="button" data-v="test" aria-pressed="false">Test</button>
+          </div>
+          <div class="seg" data-for="heat" data-key="p" role="group" aria-label="Number of visual demonstrations">
+            <button type="button" data-v="0" aria-pressed="false">0</button>
+            <button type="button" data-v="1" aria-pressed="false">1</button>
+            <button type="button" data-v="2" aria-pressed="false">2</button>
+            <button type="button" data-v="4" aria-pressed="false">4</button>
+            <button type="button" data-v="8" aria-pressed="false">8</button>
+            <button type="button" data-v="16" aria-pressed="true">16</button>
+          </div>
+          <div class="seg" data-for="heat" data-key="show" role="group" aria-label="Values">
+            <button type="button" data-v="raw" aria-pressed="true">Metric</button>
+            <button type="button" data-v="norm" aria-pressed="false">Score</button>
+          </div>
+        </div>
+        <div class="tbl-scroll" id="heat"></div>
+        <div class="scale"><span>−100%</span><i></i><span>100%</span><span id="heatCap"></span></div>
+        <details class="more"><summary>Setup</summary><p>Per-task results for every method at the chosen number of visual demonstrations. Metric shows each task’s own metric; Score is normalized, with 0% copying the input and 100% ground truth.</p></details>
+      </div>
+      <div class="panel" role="tabpanel" hidden>
+        <p class="take">Every generator and every task family gains.</p>
+        <div class="ctrls center">
+          <div class="seg" data-for="boot" data-key="split" role="group" aria-label="Split">
+            <button type="button" data-v="validation" aria-pressed="true">Validation</button>
+            <button type="button" data-v="test" aria-pressed="false">Test</button>
+          </div>
+        </div>
+        <div class="split">
+          <div>
+            <h4 class="mini">0 → 16 visual demonstrations, 95% intervals</h4>
+            <div class="cx" data-chart="boot" data-split="validation" style="height:420px"></div>
+          </div>
+          <div>
+            <h4 class="mini">By task family, test</h4>
+            <div class="cx" data-chart="profiles" style="height:420px"></div>
+          </div>
+        </div>
+        <details class="more"><summary>Setup</summary><p>10,000 bootstrap resamples, stratified by task and dataset and clustered by source scene. The lower rows average the six generators.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec band" id="explore">
+  <div class="wrap-mid">
+    <h2 class="hx center rv">Watch it surface.</h2>
+    <div class="card ex">
+      <div class="ex-tasks" id="exTasks" role="group" aria-label="Task"></div>
+      <div class="ex-main" id="exMain">
+        <div class="ex-stage">
+          <div class="ex-side ex-left">
+            <figure class="ex-ref"><div class="sq"><img id="exIn" alt="Query input"></div><figcaption>Query</figcaption></figure>
+            <div class="ex-pairs" id="exPairs" aria-hidden="true"></div>
+            <p class="ex-lab">Visual demonstrations <b id="exMore"></b></p>
+          </div>
+          <div class="ex-focus">
+            <p class="ex-readout"><b id="exNum">0</b> <span id="exNumLab"></span></p>
+            <div class="ex-screen" id="exScreen" role="img" aria-label="Generator output">
+              <i id="exA"></i><i id="exB"></i><i id="exGhost"></i>
+            </div>
+          </div>
+          <div class="ex-side ex-right">
+            <figure class="ex-ref"><div class="sq"><img id="exGt" alt="Ground truth"></div><figcaption>Ground truth</figcaption></figure>
+            <div class="ex-picks" id="exPicks" role="group" aria-label="Query image"></div>
+          </div>
+        </div>
+        <div class="ex-time">
+          <button type="button" class="play" id="exPlay"></button>
+          <div class="ex-track" id="exTrack">
+            <div class="ex-frames" id="exFrames" role="group" aria-label="Number of visual demonstrations"></div>
+            <div class="ex-rail" aria-hidden="true"><i class="ex-fill" id="exFill"></i><i class="ex-knob" id="exKnob"></i></div>
+          </div>
+        </div>
+        <div class="ex-all" id="exAll" role="group" aria-label="Generator"></div>
+      </div>
+    </div>
+    <details class="more"><summary>Setup</summary><p>Three queries per dataset, selected from the supplementary gallery. 0 is instruction-only editing. One probe fit per dataset, except 4 visual demonstrations for FLUX.2 and Qwen-Image, fitted per query. Frames between two counts are a cross-fade.</p></details>
+  </div>
+</section>
+<section class="sec" id="why">
+  <div class="wrap-mid">
+    <h2 class="hx center rv">It was there all along.</h2>
+    <p class="lede center rv">The probe can’t teach a task by itself. It can only draw one out.</p>
+    <div class="card tabbed" data-tabs>
+      <div class="tabbar" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Scramble the weights</button>
+        <button type="button" role="tab" aria-selected="false">Shrink the probe</button>
+      </div>
+      <div class="panel" role="tabpanel">
+        <p class="take">Shuffle the weights and the same probe fails.</p>
+        <div class="split wide-left">
+          <div>
+            <div class="ctrls center">
+              <div class="seg" data-for="shuffle" data-key="steps" role="group" aria-label="Update budget">
+                <button type="button" data-v="400" aria-pressed="true">400 updates</button>
+                <button type="button" data-v="1600" aria-pressed="false">1,600</button>
+              </div>
+            </div>
+            <div id="shuffle"></div>
+          </div>
+          <div>
+            <h4 class="mini">Mazes solved: 45/64 → 0/64</h4>
+            <div class="wide-img"><img src="a-a9fe9ddb4a/img/figs/maze_shuffle.webp" alt="Maze outputs with intact weights solve the route; with shuffled weights they are noise" loading="lazy"></div>
+            <h4 class="mini" style="margin-top:24px">NYUv2 depth error, lower is better</h4>
+            <div id="depthShuffle"></div>
+          </div>
+        </div>
+        <details class="more"><summary>Setup</summary><p>FLUX.2 4B, validation, 16 visual demonstrations, three seeds; “shuffled” permutes the entries within each transformer weight tensor. Mazes: Qwen-Image 2.1, 6,400 updates. Depth: NYUv2 absolute relative error, two random shuffles, 25,600 updates.</p></details>
+      </div>
+      <div class="panel" role="tabpanel" hidden>
+        <p class="take">1,280× fewer parameters than LoRA, about the same score.</p>
+        <div class="cx" data-chart="lora" style="height:370px"></div>
+        <details class="more"><summary>Setup</summary><p>FLUX.2 4B, validation, 16 visual demonstrations, 400 updates. The horizontal axis is logarithmic (each gridline is ten times more fitted parameters); the vertical axis starts at 52%. Light dots fit one component of the probe alone (shift, scale or gate): a third of its values.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec band" id="beyond">
+  <div class="wrap-mid">
+    <h2 class="hx center rv">How far does it reach?</h2>
+    <p class="lede center rv">To tasks the generators had hardly seen, and to official benchmarks.</p>
+    <div class="card white tabbed" data-tabs>
+      <div class="tabbar" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Mazes</button>
+        <button type="button" role="tab" aria-selected="false">Physics</button>
+        <button type="button" role="tab" aria-selected="false">Composed tasks</button>
+        <button type="button" role="tab" aria-selected="false">Official benchmarks</button>
+      </div>
+            <div class="panel" role="tabpanel" data-tabs>
+        <p class="take">Learn on small mazes. Solve larger, unseen ones.</p>
+        <div class="tabbar sub" role="tablist">
+          <button type="button" role="tab" aria-selected="true">8×8 → 12×12</button>
+          <button type="button" role="tab" aria-selected="false">Same maze, new endpoints</button>
+        </div>
+        <div class="panel" role="tabpanel">
+          <div class="xm">
+            <div>
+              <div class="maze-stage" id="xmStage"></div>
+              <div class="ctrls center" style="margin:10px 0 0">
+                <div class="seg" id="xmSeg" role="group" aria-label="Output">
+                  <button type="button" data-v="p0" aria-pressed="false">Native</button>
+                  <button type="button" data-v="p1" aria-pressed="false">1 visual demonstration</button>
+                  <button type="button" data-v="p1024" aria-pressed="true">1,024</button>
+                  <button type="button" data-v="gt" aria-pressed="false">Solution</button>
+                </div>
+              </div>
+              <div class="xm-list" id="xmList"></div>
+            </div>
+            <div>
+              <div class="bignum">23<small>/32 solved vs 0/32 solved by native editing</small></div>
+              <div class="legend" style="margin-top:18px"><span><i class="sw"></i>Varied appearance</span><span><i class="sw" style="background:#98989d"></i>Fixed</span></div>
+              <div class="cx" data-chart="xmaze" style="height:260px" tabindex="0"></div>
+              <h4 class="mini" style="margin-top:18px">Ten of the 1,024 demonstrations</h4>
+              <div class="demo-row" id="xmDemos"></div>
+              <details class="more left"><summary>Setup</summary><p>One shared fit of 6,400 updates on 8×8 mazes, applied unchanged to 12×12 mazes. Shown: eight solved queries spread over route length, then the two closest misses; the route is revealed along its path.</p></details>
+            </div>
+          </div>
+        </div>
+        <div class="panel" role="tabpanel" hidden>
+          <div class="split">
+            <div>
+              <div class="pics">
+                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/query.webp" alt="Query maze"></div><figcaption><b>Query</b></figcaption></figure>
+                <figure><div class="sq"><img id="mazeOut" loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/p0.webp" alt="Output route"></div><figcaption id="mazeCap"></figcaption></figure>
+                <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/maze/gt.webp" alt="Solution"></div><figcaption><b>Solution</b></figcaption></figure>
+              </div>
+              <div class="slider" data-sweep="maze"><button type="button" class="play" aria-label="Play"></button><span class="steps-lab">Visual demonstrations</span><div class="steps" role="group" aria-label="Number of demonstrations"></div></div>
+            </div>
+            <div>
+              <h4 class="mini">Exact solves of 32</h4>
+              <div id="mazeBars"></div>
+            </div>
+          </div>
+          <details class="more"><summary>Setup</summary><p>8×8 mazes, a fresh 800-update fit per query. Exact solves out of 32, with route-edge IoU.</p></details>
+        </div>
+      </div>
+            <div class="panel" role="tabpanel" id="physics" hidden>
+        <p class="take">Physical rules: 41 of 102 exactly right. Native editing: 0.</p>
+        <div class="ctrls center"><div class="seg" id="phSeg" role="group" aria-label="Rule"></div></div>
+        <div class="pics four">
+          <figure><div class="sq"><div class="sprite" data-col="0"></div></div><figcaption><b>Query</b></figcaption></figure>
+          <figure><div class="sq"><div class="sprite" data-col="1"></div><span class="mark" id="phNative">✕</span></div><figcaption><b>Native</b> · written rule</figcaption></figure>
+          <figure><div class="sq"><div class="sprite" data-col="2"></div><span class="mark" id="phOurs"></span></div><figcaption><b>Probe</b> · 16 visual demonstrations</figcaption></figure>
+          <figure><div class="sq"><div class="sprite" data-col="3"></div></div><figcaption><b>Ground truth</b></figcaption></figure>
+        </div>
+        <div class="dots" id="phDots" role="group" aria-label="Query"></div>
+        <details class="more"><summary>Setup</summary><p>Six rules, 17 queries each; four are shown. Frozen Qwen-Image 2.1; each query is fitted to the other 16 visual demonstrations with the rule written out.</p></details>
+      </div>
+            <div class="panel" role="tabpanel" hidden>
+        <p class="take">Depth on the chairs, normals on the lamps, the rest untouched.</p>
+        <div class="narrow">
+          <div class="pics">
+            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/query.webp" alt="Query room photo"></div><figcaption><b>Query</b></figcaption></figure>
+            <figure><div class="sq"><img id="compOut" loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/p0.webp" alt="Output"></div><figcaption id="compCap"></figcaption></figure>
+            <figure><div class="sq"><img loading="lazy" decoding="async" src="a-a9fe9ddb4a/img/comp/gt.webp" alt="Ground truth"></div><figcaption><b>Ground truth</b></figcaption></figure>
+          </div>
+          <div class="slider" data-sweep="comp"><button type="button" class="play" aria-label="Play"></button><span class="steps-lab">Visual demonstrations</span><div class="steps" role="group" aria-label="Number of demonstrations"></div></div>
+        </div>
+        <ul class="facts">
+          <li><b>107.5 → 6.8</b>error on pixels to keep</li>
+          <li><b>0.735 → 0.184</b>whole-image LPIPS</li>
+          <li><b>0.15 → 0.33</b>edit-region overlap</li>
+          <li><b>91.5° → 60.7°</b>lamp normal error</li>
+        </ul>
+        <details class="more"><summary>Setup</summary><p>Hypersim, 34 queries, Qwen-Image 2.1, 800 updates. The first three compare native editing with 16 visual demonstrations; normal error compares copying the input. The edit-region ceiling is 0.85.</p></details>
+      </div>
+            <div class="panel" role="tabpanel" hidden>
+        <p class="take">Official test sets, scored their way.</p>
+        <div class="ctrls center">
+          <div class="seg" data-for="official" data-key="set" role="group" aria-label="Benchmark">
+            <button type="button" data-v="city" aria-pressed="true">Cityscapes</button>
+            <button type="button" data-v="nyud" aria-pressed="false">NYUv2 depth</button>
+            <button type="button" data-v="kitti" aria-pressed="false">KITTI</button>
+            <button type="button" data-v="normals" aria-pressed="false">Normals</button>
+            <button type="button" data-v="dtu3" aria-pressed="false">DTU 3-view</button>
+            <button type="button" data-v="dtu1" aria-pressed="false">DTU 1-view</button>
+            <button type="button" data-v="speech" aria-pressed="false">Speech</button>
+          </div>
+        </div>
+        <p class="sub center" id="offTitle"></p>
+        <div class="ctrls center" style="margin-top:12px"><div class="seg" id="offMetric" role="group" aria-label="Metric"></div></div>
+        <div id="official"></div>
+        <div class="legend center" style="margin-top:18px"><span><i class="sw"></i>Probe</span><span><i class="sw" style="background:#98989d"></i>Generalist</span><span><i class="sw" style="background:#c7c7cc"></i>Specialist</span><span><i class="sw" style="background:#e3e3e8"></i>Reference</span></div>
+        <p class="cap center" id="offCap"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec" id="inside">
+  <div class="wrap-mid">
+    <h2 class="hx center rv">The probe allows us to look inside the models.</h2>
+    <div class="card" style="margin-top:28px">
+      <p class="take">A <mark class="hl">seconds</mark>-long probe predicts the ranking after <mark class="hl">hours</mark> of LoRA training.</p>
+      <div class="cx" data-chart="forecast" style="height:320px"></div>
+      <details class="more"><summary>Setup</summary><p>Spearman correlation per task between two rankings of the six generators: after a probe fitted to 16 visual demonstrations, and after rank-256 LoRA on 1,024 training pairs with 8× the updates.</p></details>
+    </div>
+    <div class="cards two" style="margin-top:20px">
+      <div class="card">
+        <p class="take">Related tasks land together. No labels given.</p>
+        <div class="ctrls center"><div class="seg" data-for="map" data-key="gen" role="group" aria-label="Generator" id="mapSeg"></div></div>
+        <div class="cx" data-chart="map" data-gen="FLUX.2 4B" style="height:350px"></div>
+        <div class="legend center" id="mapLegend"></div>
+        <details class="more"><summary>Setup</summary><p id="mapCap"></p></details>
+      </div>
+      <div class="card">
+        <p class="take">13 tasks share a few probe directions.</p>
+        <div class="legend center" data-legend="ladder"></div>
+        <div class="cx" data-chart="ladder" style="height:400px" tabindex="0"></div>
+        <details class="more"><summary>Setup</summary><p>Each task’s probe is a mix of r shared patterns; “own” is an independent probe. Mean score on 9 held-out images per task, fits on 8 visual demonstrations, three seeds.</p></details>
+      </div>
+    </div>
+    <div class="cards two" style="margin-top:20px">
+      <div class="card">
+        <p class="take">Per-task probes barely need language.</p>
+        <div class="legend center"><span><i class="sw dot"></i>Task instruction</span><span><i class="sw dot" style="background:#98989d"></i>Neutral prompt</span></div>
+        <div class="cx" data-chart="promptRank" style="height:290px"></div>
+        <details class="more"><summary>Setup</summary><p>Rank r is the number of shared directions; “Indep.” is one probe per task. Pre-registered, 376 scenes, 8 visual demonstrations.</p></details>
+      </div>
+      <div class="card">
+        <p class="take">Fit at 256 px, use at 512 px.</p>
+        <div class="hop" aria-hidden="true">
+          <figure><span class="hop-box s"><i></i></span><figcaption>256 px</figcaption></figure>
+          <div class="hop-path"><span>same probe, not refitted</span><b><i></i></b></div>
+          <figure><span class="hop-box l"><i></i></span><figcaption>512 px</figcaption></figure>
+        </div>
+        <div class="ctrls center">
+          <div class="seg" data-for="resBars" data-key="task" role="group" aria-label="Task">
+            <button type="button" data-v="0" aria-pressed="true">Edges, depth, normals</button>
+            <button type="button" data-v="1" aria-pressed="false">Colorization</button>
+            <button type="button" data-v="2" aria-pressed="false">Inpainting</button>
+          </div>
+        </div>
+        <div id="resBars"></div>
+        <details class="more"><summary>Setup</summary><p>Probes fitted at 256×256 to 8 visual demonstrations with a neutral prompt, then run unchanged at 512×512 on the same 32 scenes. “256 px, upsampled” enlarges the probe’s 256 px result; “No probe” is the 512 px run with the probe at zero. Mean score; 0% copies the input. The first tab is the average of the three tasks.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec band" id="conclusion">
+  <div class="wrap-copy">
+    <h2 class="hx center rv">Conclusion</h2>
+    <div class="concl rv">
+      <p class="concl-main">Pretrained image generators already hold a strong foundation for generalist vision, but language instructions alone fail to bring it out.</p>
+      <p>A tiny probe fitted to a few visual demonstrations does, with every pretrained weight frozen: six generators rise from 20% to 55%.</p>
+      <p class="concl-lab">What we hope this says to researchers in</p>
+      <ul class="concl-who">
+        <li><b>Pretraining</b>What a generator has learned goes well beyond what instructions can show.</li>
+        <li><b>Generalist modeling</b>Before training on a list of tasks, probe what is already there.</li>
+        <li><b>Computer vision</b>One frozen generator and a few visual demonstrations can serve many tasks.</li>
+        <li><b>Model interpretation</b>A tiny probe is an instrument for studying what a model knows.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section class="sec" id="cite" aria-label="BibTeX and acknowledgments">
+  <div class="wrap">
+    <div class="bib">
+      <div class="bib-head"><span>BibTeX</span><button class="pill" type="button" id="copyBib">Copy</button></div>
+<pre id="bib">@article{xiang2026probing,
+  title         = {Probing Pretrained Image Generators for Universal Vision Tasks},
+  author        = {Xiang, Tiange and Lu, Kristine and Adeli, Ehsan and Fei-Fei, Li},
+  journal       = {arXiv preprint arXiv:2612.04585},
+  year          = {2026},
+  eprint        = {2612.04585},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV}
+}</pre>
+    </div>
+    <p class="ack">The authors thank Kaiming He for compute support and valuable guidance at an early stage of the project during Tiange Xiang’s visit, and Keshigeyan Chandrasegaran for feedback on the manuscript. This work was partially funded by Stanford HAI, a Stanford HAI graduate fellowship, and UST.</p>
+  </div>
+</section>
+</main>
+<dialog class="film" id="film" aria-label="Video">
+  <div class="film-head">
+    <div class="seg" id="filmSeg" role="group" aria-label="Video">
+      <button type="button" data-v="film" aria-pressed="true">1 min</button>
+      <button type="button" data-v="overview" aria-pressed="false">3 mins</button>
+    </div>
+    <button type="button" class="film-x" id="filmX" aria-label="Close">×</button>
+  </div>
+  <video id="filmV" controls playsinline preload="none"></video>
+</dialog>
+<noscript><p style="text-align:center;padding:20px">The charts and viewers on this page need JavaScript.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# kept for other servers, not needed on GitHub Pages
+*.br
+*.gz
+.htaccess
+.DS_Store
